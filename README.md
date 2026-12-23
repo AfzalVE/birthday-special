@@ -47,6 +47,9 @@ Optional URL extras for display laptops: `?name=Reception` names the laptop in t
 3. **In the admin panel**, check the Laptops table. Every laptop should be listed, and the birthday laptop should show `Mic: ready` and `Camera: ready`.
 4. Press **Start celebration**. About 2.5 seconds later every laptop starts together: the greetings, then the photos, then the cake.
 5. When the cake appears, he blows and the candle goes out on **every** screen at the same time. Then the wish message appears, followed by the final greeting with confetti.
+6. *(Optional)* When you're ready, press **Play video on all screens** in the admin panel's **Finale video** card. The video plays full screen, with sound and in sync, on every laptop, and the music fades out meanwhile. When it ends, every screen returns to the final greeting and the music comes back. **Stop video** cancels it early; Pause/Resume work on it too.
+
+**Join without admin sync** (the second button under Join) skips all of this for one laptop: the show starts on that laptop straight away, on its own clock, and ignores the admin's Start, Pause, Stop and video buttons. It still uses the messages, photos and music from the admin panel. The laptop acts as its own birthday laptop: its microphone blows the candle out if allowed (localhost or the Chrome flag only), otherwise use the corner dot or the `B` key. Reload the page to leave solo mode.
 
 If anything goes wrong with detection, press **Blow out candle** in the admin panel. On the birthday laptop itself, the barely visible dot in the bottom-right corner or the `B` key also works.
 
@@ -70,6 +73,7 @@ Everything is in the admin panel and saved to `data/config.json`:
 
 - **Greeting messages**: one per line. The last one gets the confetti.
 - **Photos**: upload any number. They are resized to at most 2560 px in the browser before upload. Add captions, reorder with the arrows, and remove the placeholders.
+- **Finale video**: upload one video (MP4 recommended, up to 2 GB) in the **Finale video** card. It only plays when you press **Play video on all screens**. Keep it reasonably sized (1080p, a few hundred MB at most): every laptop streams it from the server over the office Wi-Fi at the same moment. Laptops start buffering it as soon as they open the page, so upload it before the show.
 - **Music**: either paste a YouTube link, or **upload a song file** from your computer (MP3, M4A, WAV, OGG, FLAC, up to 150 MB). An uploaded song replaces the YouTube link. It is served from your own server, so it needs no internet, can't be blocked by the video's owner, and stays in sync more tightly. **Remove** goes back to YouTube. "Start at" skips a long intro. Volume and **Mute all** apply to every laptop at once.
 - **Candle and final messages.**
 
@@ -97,6 +101,7 @@ chrome.exe --unsafely-treat-insecure-origin-as-secure=http://<server-IP>:3000 --
 |---|---|
 | Admin shows `song blocks embedding` | The video's owner disabled embedding. Upload the song as a file instead, or pick another YouTube upload. |
 | Admin shows `music file error` | That browser can't play the format. MP3 plays everywhere. |
+| The video doesn't play on a laptop, or shows only black | Use MP4 (H.264): MOV/HEVC files from iPhones often don't play in Chrome. Convert with HandBrake, or export as MP4 "Most compatible". |
 | Admin shows `blocked - needs a tap` | That laptop never got a click. Click the "Tap to enable sound" button on it, or use **Reload** in the admin panel and click Join again. |
 | Mic shows `needs https/localhost` | The birthday laptop opened the IP address. Use `http://localhost:3000/?main` on the server laptop, or the Chrome flag above. |
 | A laptop doesn't appear | Same network? Firewall allowed? Try opening `http://<IP>:3000/` in its browser. |

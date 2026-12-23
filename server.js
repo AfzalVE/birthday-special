@@ -41,6 +41,8 @@ const DEFAULTS = {
   youtubeUrl: '',
   musicFile: '', // an uploaded song; when set it is used instead of YouTube
   musicName: '',
+  videoFile: '', // finale video, played on every screen when the admin presses Play
+  videoName: '',
   songStart: 0,
   volume: 70,
   muted: false,
@@ -56,10 +58,10 @@ let config = loadConfig();
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 // only ever delete files we created ourselves
 const removeUpload = (src) => {
-  if (/^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp|mp3|m4a|aac|ogg|wav|webm|flac)$/.test(src || '')) fs.rm(path.join(ROOT, 'public', src), () => { });
+  if (/^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp|mp3|m4a|aac|ogg|wav|webm|flac|mp4|m4v|mov|ogv)$/.test(src || '')) fs.rm(path.join(ROOT, 'public', src), () => { });
 };
 
-let show = { runId: 0, startedAt: null, pausedAt: null, extinguishedAt: null };
+let show = { runId: 0, startedAt: null, pausedAt: null, extinguishedAt: null, videoAt: null };
 let mainDeviceId = null;
 const devices = new Map(); // socket.id -> device info
 
@@ -104,7 +106,12 @@ function jumpToCake() {
 const commands = {
   start() { show = { runId: show.runId + 1, startedAt: now() + LEAD_MS, pausedAt: null, extinguishedAt: null }; },
   pause() { if (show.startedAt != null && show.pausedAt == null) show.pausedAt = now(); },
-  resume() { if (show.pausedAt != null) { show.startedAt += now() - show.pausedAt; show.pausedAt = null; } },
+  resume() {
+    if (show.pausedAt == null) return;
+    show.startedAt += now() - show.pausedAt;
+    if (show.videoAt != null) show.videoAt += now() - show.pausedAt;
+    show.pausedAt = null;
+  },
   stop() { show = { runId: show.runId + 1, startedAt: null, pausedAt: null, extinguishedAt: null }; },
   cake() { jumpToCake(); },
   extinguish() {
@@ -130,6 +137,19 @@ const commands = {
     if (!p) return;
     config.photos.splice(index, 1);
     removeUpload(p.src);
+    saveConfig();
+  },
+  videoPlay() {
+    if (!config.videoFile) return false;
+    if (show.pausedAt != null) commands.resume();
+    show.videoAt = now() + 1500; // small lead so every screen starts together
+  },
+  videoStop() { show.videoAt = null; },
+  videoRemove() {
+    removeUpload(config.videoFile);
+    config.videoFile = '';
+    config.videoName = '';
+    show.videoAt = null;
     saveConfig();
   },
   musicRemove() {
@@ -181,6 +201,43 @@ app.post('/api/music', express.raw({ type: Object.keys(AUDIO), limit: '150mb' })
   saveConfig();
   broadcast();
   res.json({ ok: true, src });
+});
+
+// streamed to disk rather than buffered: videos can be large
+const VIDEO = { 'video/mp4': 'mp4', 'video/x-m4v': 'm4v', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/ogg': 'ogv' };
+const VIDEO_MAX = 2 * 1024 ** 3;
+app.post('/api/video', (req, res) => {
+  if (req.get('x-admin-pin') !== PIN) return res.status(401).json({ error: 'Wrong PIN' });
+  const ext = VIDEO[req.get('content-type')];
+  if (!ext) return res.status(400).json({ error: 'Send an MP4, WebM or MOV video' });
+  if (Number(req.get('content-length')) > VIDEO_MAX) return res.status(413).json({ error: 'Video too large (max 2 GB)' });
+  const src = `/uploads/${crypto.randomBytes(12).toString('hex')}.${ext}`;
+  const file = path.join(ROOT, 'public', src);
+  const out = fs.createWriteStream(file);
+  let size = 0, failed = false;
+  const fail = (code, error) => {
+    if (failed) return;
+    failed = true;
+    req.unpipe(out); out.destroy(); fs.rm(file, () => { });
+    if (!res.headersSent) res.status(code).json({ error });
+  };
+  req.on('data', (c) => { if ((size += c.length) > VIDEO_MAX) fail(413, 'Video too large (max 2 GB)'); });
+  req.on('aborted', () => fail(400, 'Upload interrupted'));
+  out.on('error', () => fail(500, 'Could not save the video'));
+  out.on('finish', () => {
+    if (failed) return;
+    if (!size) return fail(400, 'Empty file');
+    removeUpload(config.videoFile);
+    config.videoFile = src;
+    let name = '';
+    try { name = decodeURIComponent(req.get('x-file-name') || ''); } catch { }
+    config.videoName = str(name, 120) || `video.${ext}`;
+    show.videoAt = null;
+    saveConfig();
+    broadcast();
+    res.json({ ok: true, src });
+  });
+  req.pipe(out);
 });
 
 // ---- sockets ----

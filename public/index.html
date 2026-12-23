@@ -104,10 +104,13 @@
     <p class="note">Click once so this laptop can play music and go full screen.</p>
     <label class="sr" for="name">Laptop name</label>
     <input id="name" maxlength="40" placeholder="Laptop name, e.g. Reception" autocomplete="off">
-    <button id="joinBtn">Join</button>
+    <button id="soloBtn">Join without admin sync</button>
+    <button id="joinBtn" class="alt">Join</button>
+    <p class="note solo-note">"Join without admin sync" starts the celebration on this laptop straight away. "Join" waits for the admin to start it on every laptop together.</p>
     <p class="warn"></p>
   </div>
 </div>
+<video id="finale" playsinline preload="auto"></video>
 <div id="identify" class="overlay" hidden></div>
 <button id="soundChip" hidden>Tap to enable sound</button>
 <div id="yt"><div id="ytPlayer"></div></div>

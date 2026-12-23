@@ -48,7 +48,7 @@
   code { background: #0c101b; padding: 2px 6px; border-radius: 4px; }
   #pinBox { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: var(--bg); }
   #pinBox form { background: var(--card); padding: 30px; border-radius: 10px; border: 1px solid var(--line); width: 320px; }
-  #pinBox[hidden] { display: none; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -102,6 +102,24 @@
     <label for="volume">Volume (all laptops) <span id="volVal"></span></label>
     <input id="volume" type="range" min="0" max="100">
     <div class="row"><button id="muteBtn">Mute all</button></div>
+  </section>
+
+  <section>
+    <h2>Finale video</h2>
+    <label for="videoUpload">Upload a video (MP4 recommended, up to 2 GB). It plays full screen, with sound, on every laptop when you press Play.</label>
+    <div class="row" style="margin:0">
+      <input id="videoUpload" type="file" accept="video/*,.mp4,.m4v,.mov,.webm">
+      <span id="videoStatus" class="hint"></span>
+    </div>
+    <div id="videoRow" hidden>
+      <p style="margin:10px 0">Video: <strong id="videoName"></strong></p>
+      <div class="row">
+        <button class="primary big" id="videoPlay">&#9654; Play video on all screens</button>
+        <button class="big" id="videoStop">Stop video</button>
+        <button class="danger" id="videoRemove">Remove</button>
+      </div>
+      <p class="hint">The music fades out while the video plays and comes back afterwards. When the video ends, every screen returns to the final greeting. Pressing Play again restarts the video from the beginning.</p>
+    </div>
   </section>
 
   <section>

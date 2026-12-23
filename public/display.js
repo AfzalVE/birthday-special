@@ -9,6 +9,7 @@ let deviceName = qs.get('name') || localStorage.deviceName || `Laptop ${deviceId
 $('#name').value = deviceName;
 
 let state = null;
+let solo = null; // this laptop's own show clock after "Join without admin sync"; admin show commands are then ignored
 let timeline = [];
 let joined = false;
 const status = { name: deviceName, audio: 'not joined', mic: '-', cam: '-' };
@@ -39,9 +40,10 @@ function syncClock() {
 setInterval(syncClock, 15000);
 
 socket.on('connect', () => { samples = []; syncClock(); socket.emit('status', status); });
-socket.on('state', (s) => {
-  if (!samples.length) offset = s.serverNow - Date.now();
-  state = s;
+socket.on('state', (raw) => {
+  if (!samples.length) offset = raw.serverNow - Date.now();
+  // solo keeps the server's config (messages, photos, music) but runs its own show, and is its own birthday laptop
+  const s = (state = solo ? { ...raw, show: solo, mainDeviceId: deviceId } : raw);
   timeline = buildTimeline(s.config);
   const isMain = s.mainDeviceId === deviceId;
   document.body.classList.toggle('main', isMain);
@@ -78,6 +80,13 @@ async function join() {
   if (state?.mainDeviceId === deviceId || qs.has('main')) await setupMedia();
 }
 $('#joinBtn').addEventListener('click', join);
+$('#soloBtn').addEventListener('click', () => {
+  solo = { runId: -1, startedAt: serverNow() + 1500, pausedAt: null, extinguishedAt: null, videoAt: null };
+  if (state) state = { ...state, show: solo, mainDeviceId: deviceId };
+  document.body.classList.add('main');
+  join();
+  report({ name: `${deviceName} (solo)` });
+});
 $('#name').addEventListener('keydown', (e) => e.key === 'Enter' && join());
 
 // ---------------- background particles ----------------
@@ -420,7 +429,7 @@ async function startDetection() {
       socket.volatile.emit('meter', m);
       if (debug) debug.textContent = `calibrating ${m.calibrating}\nlevel over room  ${m.excess} dB  (need ${state.config.thresholdDb})\nnoise-likeness   ${m.flatness}  (need ${state.config.minFlatness})\nlip pucker       ${m.pucker}\nhold             ${Math.round(m.progress * 100)}%`;
     }
-    if (r.triggered) socket.emit('blow');
+    if (r.triggered) blow();
   };
   tick();
   detStop = () => { cancelAnimationFrame(raf); src.disconnect(); face.dead = true; cam.srcObject?.getTracks().forEach((t) => t.stop()); cam.srcObject = null; };
@@ -429,7 +438,11 @@ function stopDetection() {
   detStop?.(); detStop = null; detector = null;
 }
 
-const manualBlow = () => state?.mainDeviceId === deviceId && socket.emit('blow');
+function blow() {
+  if (!solo) return socket.emit('blow');
+  if (currentKey.split(':')[1] === 'cake') solo.extinguishedAt ??= serverNow();
+}
+const manualBlow = () => state?.mainDeviceId === deviceId && blow();
 $('.fallback').addEventListener('click', manualBlow);
 addEventListener('keydown', (e) => { if (joined && e.key.toLowerCase() === 'b' && !e.repeat) manualBlow(); });
 
@@ -503,7 +516,7 @@ function syncMusic(pos, seg) {
   const s = state.show, cfg = state.config;
   const shouldPlay = pos != null && pos >= 0 && s.pausedAt == null;
   const ducked = seg?.type === 'cake' && !s.extinguishedAt && state.mainDeviceId === deviceId; // quieter while the mic listens
-  const target = !shouldPlay || cfg.muted ? 0 : cfg.volume * (ducked ? .35 : 1);
+  const target = !shouldPlay || cfg.muted || videoOn ? 0 : cfg.volume * (ducked ? .35 : 1); // music steps aside for the video
   curVol += clamp(target - curVol, -1.2, 1.2); // ~3 s fades at 60 fps
   if (Math.round(curVol) !== lastVol) m.volume((lastVol = Math.round(curVol)));
 
@@ -524,7 +537,37 @@ function syncMusic(pos, seg) {
     if (Math.abs(m.time() - expect) > .6) { m.seek(expect + .15); seekCooldown = now + 2500; }
   }
 }
-$('#soundChip').addEventListener('click', () => { playAttemptAt = 0; seekCooldown = 0; music()?.play(); });
+$('#soundChip').addEventListener('click', () => { playAttemptAt = 0; seekCooldown = 0; music()?.play(); if (videoOn) finale.play().catch(() => {}); });
+
+// ---------------- finale video, started by the admin and synced to the shared clock ----------------
+const finale = $('#finale');
+let videoOn = false, videoCooldown = 0;
+finale.addEventListener('playing', () => ($('#soundChip').hidden = true));
+function syncVideo() {
+  const s = state.show, file = state.config.videoFile;
+  if ((finale.getAttribute('src') || '') !== file) {
+    if (file) finale.src = file; else { finale.removeAttribute('src'); finale.load(); }
+  }
+  const t = s.videoAt == null || !file ? null : ((s.pausedAt ?? serverNow()) - s.videoAt) / 1000;
+  videoOn = t != null && !finale.ended && !(finale.duration && t > finale.duration); // fades in during the 1.5 s lead, out once it has ended
+  finale.classList.toggle('on', videoOn);
+  if (!videoOn || !joined || t < 0 || s.pausedAt != null) {
+    if (!finale.paused) finale.pause();
+    if (t != null && t < 0 && finale.readyState && finale.currentTime > .1) finale.currentTime = 0;
+    return;
+  }
+  finale.muted = state.config.muted;
+  const now = performance.now();
+  if (now < videoCooldown) return;
+  if (finale.paused) {
+    finale.currentTime = t;
+    finale.play().catch(() => { $('#soundChip').hidden = false; });
+    videoCooldown = now + 1500;
+  } else if (Math.abs(finale.currentTime - t) > .4) {
+    finale.currentTime = t + .1;
+    videoCooldown = now + 2000;
+  }
+}
 
 // ---------------- main loop: everything is derived from the shared clock ----------------
 (function frame() {
@@ -537,6 +580,7 @@ $('#soundChip').addEventListener('click', () => { playAttemptAt = 0; seekCooldow
   const key = `${s.runId}:${seg.type}:${seg.i ?? ''}`;
   if (key !== currentKey) { currentKey = key; enter(seg, pos); }
   if (pos != null && seg.start != null) update(seg, pos);
+  syncVideo();
   syncMusic(pos, seg);
 })();
 

@@ -51,8 +51,10 @@
   "youtubeUrl": "https://www.youtube.com/watch?v=nAw2ooeubSQ&list=RDnAw2ooeubSQ&start_radio=1",
   "musicFile": "",
   "musicName": "",
+  "videoFile": "/uploads/ebb67651659cd4e61797c879.mp4",
+  "videoName": "InShot_20261223_161829983 (1).mp4",
   "songStart": 0,
-  "volume": 80,
+  "volume": 99,
   "muted": false,
   "thresholdDb": 21,
   "minFlatness": 0.45

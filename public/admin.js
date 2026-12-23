@@ -68,6 +68,9 @@ function fillForms(cfg) {
   const id = youtubeId(cfg.youtubeUrl);
   $('#musicFileRow').hidden = !cfg.musicFile;
   $('#musicName').textContent = cfg.musicName;
+  $('#videoRow').hidden = !cfg.videoFile;
+  if ((videoMeta.getAttribute('src') || '') !== cfg.videoFile) videoMeta.src = cfg.videoFile; // only to learn its length
+  $('#videoName').textContent = cfg.videoName;
   $('#ytHint').innerHTML = cfg.musicFile ? 'The uploaded song below is playing instead of YouTube.' : !cfg.youtubeUrl ? 'No song set: the show runs silently.' : id ? `Video id <code>${esc(id)}</code>` : '<span class="bad">That does not look like a YouTube video link.</span>';
   markers();
 }
@@ -140,6 +143,38 @@ $('#musicUpload').addEventListener('change', async (e) => {
   } catch (err) { $('#musicStatus').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
   e.target.value = '';
 });
+// ---------------- finale video ----------------
+const videoMeta = document.createElement('video');
+videoMeta.preload = 'metadata';
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', webm: 'video/webm' };
+$('#videoUpload').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const type = VIDEO_TYPES[f.name.split('.').pop().toLowerCase()] || f.type;
+  const mb = (f.size / 1048576).toFixed(0);
+  // XHR rather than fetch: it reports upload progress, which matters for big files
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/video');
+  xhr.setRequestHeader('content-type', type);
+  xhr.setRequestHeader('x-admin-pin', pin);
+  xhr.setRequestHeader('x-file-name', encodeURIComponent(f.name));
+  xhr.upload.onprogress = (p) => ($('#videoStatus').textContent = `Uploading ${f.name}: ${Math.round((p.loaded / p.total) * 100)}% of ${mb} MB`);
+  const failed = (msg) => ($('#videoStatus').innerHTML = `<span class="bad">${esc(msg)}</span>`);
+  xhr.onload = () => {
+    if (xhr.status === 200) return ($('#videoStatus').textContent = 'Uploaded. Ready to play.');
+    let msg = `Upload failed (${xhr.status})`;
+    try { msg = JSON.parse(xhr.responseText).error || msg; } catch { }
+    failed(msg);
+  };
+  xhr.onerror = () => failed('Upload failed: connection lost');
+  xhr.send(f);
+  e.target.value = '';
+});
+$('#videoPlay').addEventListener('click', () => (state?.show.videoAt == null || confirm('Restart the video from the beginning on every laptop?')) && cmd('videoPlay'));
+$('#videoStop').addEventListener('click', () => cmd('videoStop'));
+$('#videoRemove').addEventListener('click', () => confirm('Remove the uploaded video?') && cmd('videoRemove'));
+
 $('#musicRemove').addEventListener('click', () => confirm('Remove the uploaded song and go back to the YouTube link?') && cmd('musicRemove'));
 
 // ---------------- devices ----------------
@@ -196,6 +231,9 @@ function onState(s) {
 setInterval(() => {
   if (!state) return;
   const s = state.show;
+  const vt = s.videoAt == null ? null : ((s.pausedAt ?? Date.now() + offset) - s.videoAt) / 1000;
+  const videoLabel = vt == null ? '' : vt < 0 ? 'Video starting...' : vt < (videoMeta.duration || Infinity) ? `Video playing ${mmss(vt)}${videoMeta.duration ? ` / ${mmss(videoMeta.duration)}` : ''}` : '';
+  if (s.startedAt == null && videoLabel) { $('#stageInfo').textContent = videoLabel; $('#elapsed').textContent = ''; return; }
   if (s.startedAt == null) { $('#stageInfo').textContent = 'Standby'; $('#elapsed').textContent = ''; return; }
   const pos = ((s.pausedAt ?? Date.now() + offset) - s.startedAt) / 1000;
   const segs = buildTimeline(state.config), seg = segmentAt(segs, pos);
@@ -204,6 +242,6 @@ setInterval(() => {
     : seg.type === 'msg' ? `Greeting ${seg.i + 1} of ${state.config.messages.length}`
     : seg.type === 'photo' ? `Photo ${seg.i + 1} of ${state.config.photos.length}`
     : 'Candle: waiting for the blow';
-  $('#stageInfo').textContent = (s.pausedAt != null ? 'PAUSED: ' : '') + label;
+  $('#stageInfo').textContent = (s.pausedAt != null ? 'PAUSED: ' : '') + (videoLabel || label);
   $('#elapsed').textContent = pos >= 0 ? `${Math.floor(pos / 60)}:${String(Math.floor(pos % 60)).padStart(2, '0')}` : '';
 }, 250);
