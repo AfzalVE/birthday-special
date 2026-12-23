@@ -357,6 +357,7 @@ async function setupMedia() {
   audioCtx = new AudioContext();
   const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }; // these filters would erase a blow
   try {
+    if (solo) throw new Error('solo mode: microphone only, never ask for the camera');
     const s = await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', width: 640, height: 480 } });
     s.getVideoTracks().forEach((t) => t.stop()); // camera light off until the candle scene
     micStream = s; camAllowed = true;
@@ -364,7 +365,7 @@ async function setupMedia() {
   } catch {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio });
-      report({ mic: 'ready', cam: 'unavailable' });
+      report({ mic: 'ready', cam: solo ? 'off (solo)' : 'unavailable' });
     } catch (e) { report({ mic: e.name === 'NotAllowedError' ? 'denied' : 'unavailable', cam: '-' }); }
   }
 }
