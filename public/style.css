@@ -228,6 +228,11 @@ body.main.joined { cursor: auto; }
 #soundChip[hidden] { display: none; }
 body:has(#soundChip:not([hidden])) { cursor: auto; }
 
+#countdown { position: fixed; right: 4vmin; bottom: 4vmin; z-index: 6; display: flex; align-items: center; gap: 1em; font-family: var(--serif); color: var(--gold-hi); animation: rise 1.2s ease-out both; }
+#countdown[hidden] { display: none; }
+#countdown small { font: 500 .72rem var(--sans); letter-spacing: .25em; text-transform: uppercase; opacity: .8; }
+#countdown b { display: grid; place-items: center; width: 2.4em; height: 2.4em; font-size: clamp(1.6rem, 4vmin, 2.6rem); font-weight: 400; border: 1px solid rgba(214, 178, 110, .6); border-radius: 50%; background: rgba(5, 7, 15, .5); }
+
 /* finale video: covers the show while it plays, then fades back to the final greeting */
 #finale { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; background: #000; object-fit: contain; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
 #finale.on { opacity: 1; }

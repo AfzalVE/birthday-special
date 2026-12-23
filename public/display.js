@@ -315,6 +315,7 @@ function updateCake(off) {
   const ext = state.show.extinguishedAt;
   if (!ext) {
     if (isMain && joined && off > 2.2 && !state.show.pausedAt) startDetection();
+    if (solo && off > 6) blow(); // no admin to press "Blow out candle", so solo laptops do it themselves
     if (!isMain) {
       if (remoteMeter && performance.now() - remoteMeterAt < 500) { flameDir = remoteMeter.dir || 1; flameReact(remoteMeter.strength); }
       else flameReact(0);
@@ -338,6 +339,11 @@ function updateCake(off) {
   const hb = e > 9.4;
   $('.hb').classList.toggle('show', hb);
   cakeEl.classList.toggle('ended', e > 2.4);
+  // solo laptops play the finale video by themselves, after a countdown that starts with the final greeting
+  const VIDEO_AT = 15.4, vidIn = VIDEO_AT - e, autoVideo = solo && state.config.videoFile;
+  $('#countdown').hidden = !(autoVideo && hb && vidIn > 0);
+  if (autoVideo && vidIn > 0) $('#countdown b').textContent = Math.ceil(vidIn);
+  if (autoVideo && solo.videoAt == null && vidIn < 1.5) solo.videoAt = ext + VIDEO_AT * 1000; // set 1.5 s early: the video layer fades in during that lead
   if (hb && !fx.hb && e < 13) {
     fx.hb = true;
     confetti.burst(260);
