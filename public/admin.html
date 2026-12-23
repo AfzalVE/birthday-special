@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celebration Control</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #0a0d16; --card: #121726; --line: #232a3d; --text: #e9e4d8; --muted: #8d93a5; --gold: #d6b26e; --red: #e07a6a; --green: #7cc69a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 24px; background: rgba(10, 13, 22, .95); border-bottom: 1px solid var(--line); }
+  h1 { font: 500 18px Georgia, serif; color: var(--gold); margin: 0; letter-spacing: .03em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0 0 14px; font-weight: 600; }
+  .pill { padding: 3px 10px; border-radius: 99px; font-size: 12px; background: #2a1d1d; color: var(--red); }
+  .pill.ok { background: #18291f; color: var(--green); }
+  #stageInfo { font-weight: 600; } #elapsed { color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; padding: 20px 24px 60px; max-width: 1500px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  section.wide { grid-column: 1 / -1; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=url], textarea { width: 100%; padding: 8px 10px; background: #0c101b; border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: inherit; }
+  textarea { min-height: 150px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid rgba(214, 178, 110, .5); border-color: var(--gold); }
+  input[type=range] { width: 100%; accent-color: var(--gold); }
+  button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #1b2133; color: var(--text); font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--gold); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button.primary { background: linear-gradient(100deg, #b98d45, #f0d8a2 50%, #c79a52); color: #1a1206; border: 0; font-weight: 600; }
+  button.big { padding: 12px 20px; font-size: 15px; }
+  button.danger { color: var(--red); }
+  .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  .meter { position: relative; height: 10px; background: #0c101b; border-radius: 5px; overflow: hidden; margin: 4px 0 10px; }
+  .meter i { position: absolute; inset: 0 auto 0 0; background: var(--gold); width: 0; transition: width .1s; }
+  .meter b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+  .photo { background: #0c101b; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .photo img { width: 100%; aspect-ratio: 3/2; object-fit: cover; display: block; }
+  .photo .ctl { padding: 8px; }
+  .photo .ctl .row { margin: 6px 0 0; gap: 6px; } .photo button { padding: 4px 9px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td .row { margin: 0; gap: 6px; } td button { padding: 4px 9px; font-size: 12px; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #3a2f17; color: var(--gold); margin-left: 6px; }
+  .bad { color: var(--red); } .good { color: var(--green); }
+  code { background: #0c101b; padding: 2px 6px; border-radius: 4px; }
+  #pinBox { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+  #pinBox form { background: var(--card); padding: 30px; border-radius: 10px; border: 1px solid var(--line); width: 320px; }
+  #pinBox[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="pinBox">
+  <form id="pinForm">
+    <h1>Celebration Control</h1>
+    <label for="pin">Admin PIN</label>
+    <input id="pin" type="text" autocomplete="off" autofocus>
+    <p class="hint bad" id="pinErr"></p>
+    <button class="primary" style="width:100%;margin-top:10px">Enter</button>
+  </form>
+</div>
+
+<header>
+  <h1>Celebration Control</h1>
+  <span id="conn" class="pill">offline</span>
+  <span id="stageInfo">-</span>
+  <span id="elapsed"></span>
+</header>
+
+<main>
+  <section class="wide">
+    <h2>Show</h2>
+    <div class="row">
+      <button class="primary big" data-cmd="start" id="startBtn">Start celebration</button>
+      <button class="big" id="pauseBtn">Pause</button>
+      <button class="big" data-cmd="cake">Go to candle</button>
+      <button class="big" data-cmd="extinguish">Blow out candle</button>
+      <button class="big danger" data-cmd="stop">Back to standby</button>
+    </div>
+    <p class="hint">Start always plays from the beginning, about 2.5 seconds after you press it, so every laptop starts together. "Blow out candle" is also your manual fallback. On the birthday laptop, the small dot in the bottom-right corner or the <code>B</code> key does the same thing.</p>
+  </section>
+
+  <section>
+    <h2>Music</h2>
+    <label for="youtubeUrl">YouTube link</label>
+    <input id="youtubeUrl" type="url" data-key="youtubeUrl" placeholder="https://www.youtube.com/watch?v=...">
+    <p class="hint" id="ytHint"></p>
+    <label for="musicUpload">Or upload a song from this computer (MP3, M4A, WAV, OGG). It plays from this server, so no internet is needed.</label>
+    <div class="row" style="margin:0">
+      <input id="musicUpload" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac">
+      <span id="musicStatus" class="hint"></span>
+    </div>
+    <div class="row" id="musicFileRow" hidden style="margin:6px 0 0">
+      <span>Using uploaded song: <strong id="musicName"></strong></span>
+      <button class="danger" id="musicRemove">Remove (use YouTube)</button>
+    </div>
+    <label for="songStart">Start the song at (seconds)</label>
+    <input id="songStart" type="number" min="0" step="1" data-key="songStart" data-num>
+    <div class="row" style="margin-top:12px"><button class="primary" data-save="youtubeUrl,songStart">Save music</button></div>
+    <label for="volume">Volume (all laptops) <span id="volVal"></span></label>
+    <input id="volume" type="range" min="0" max="100">
+    <div class="row"><button id="muteBtn">Mute all</button></div>
+  </section>
+
+  <section>
+    <h2>Blow detection <span id="calib" class="hint"></span></h2>
+    <p class="hint" style="margin-top:-6px">Live readings from the birthday laptop while the candle scene is running. Rehearse with the real laptop: blow from where he will sit, then talk loudly nearby. A blow should fill both bars past the red marks, and talking should not.</p>
+    <label>Loudness above room level: <span id="mExcess">-</span> dB</label>
+    <div class="meter"><i id="barExcess"></i><b id="markExcess"></b></div>
+    <label>Noise-likeness (high for breath, low for voices): <span id="mFlat">-</span></label>
+    <div class="meter"><i id="barFlat"></i><b id="markFlat"></b></div>
+    <label>Lips pursed (camera): <span id="mPucker">-</span></label>
+    <div class="meter"><i id="barPucker"></i></div>
+    <label>Blow held long enough</label>
+    <div class="meter"><i id="barHold"></i></div>
+    <label for="thresholdDb">Loudness needed: <span id="thrVal"></span> dB (lower = more sensitive)</label>
+    <input id="thresholdDb" type="range" min="6" max="45" step="1">
+    <label for="minFlatness">Noise-likeness needed: <span id="flatVal"></span> (lower = more sensitive, more false triggers)</label>
+    <input id="minFlatness" type="range" min="0.05" max="0.95" step="0.01">
+  </section>
+
+  <section>
+    <h2>Greeting messages</h2>
+    <label for="messages">One message per line, shown in order. The last one gets the confetti.</label>
+    <textarea id="messages" data-key="messages" data-lines></textarea>
+    <label for="messageSeconds">Seconds per message</label>
+    <input id="messageSeconds" type="number" min="3" max="30" data-key="messageSeconds" data-num>
+    <div class="row" style="margin-top:12px"><button class="primary" data-save="messages,messageSeconds">Save messages</button></div>
+  </section>
+
+  <section>
+    <h2>Candle and final messages</h2>
+    <label for="cake0">Candle message 1</label><input id="cake0" type="text" data-key="cakeMessages" data-idx="0">
+    <label for="cake1">Candle message 2</label><input id="cake1" type="text" data-key="cakeMessages" data-idx="1">
+    <label for="fin0">After the candle goes out</label><input id="fin0" type="text" data-key="finalMessages" data-idx="0">
+    <label for="fin1">Final greeting</label><input id="fin1" type="text" data-key="finalMessages" data-idx="1">
+    <div class="row" style="margin-top:12px"><button class="primary" data-save="cakeMessages,finalMessages">Save</button></div>
+  </section>
+
+  <section class="wide">
+    <h2>Photographs</h2>
+    <div class="row">
+      <label class="hint" style="margin:0">Add photos (resized to 2560px before upload):
+        <input id="upload" type="file" accept="image/*" multiple>
+      </label>
+      <span id="uploadStatus" class="hint"></span>
+    </div>
+    <div class="row">
+      <label for="photoSeconds" style="margin:0">Seconds per photo</label>
+      <input id="photoSeconds" type="number" min="3" max="30" data-key="photoSeconds" data-num style="width:90px">
+      <button class="primary" id="saveCaptions">Save captions and timing</button>
+    </div>
+    <div class="photos" id="photos"></div>
+  </section>
+
+  <section class="wide">
+    <h2>Laptops</h2>
+    <p class="hint" style="margin-top:-6px">Office laptops open <code id="displayUrl"></code>. The birthday laptop runs this server and opens <code id="mainUrl">http://localhost:3000/?main</code>.</p>
+    <table>
+      <thead><tr><th>Name</th><th>Music</th><th>Mic</th><th>Camera</th><th>Connected</th><th></th></tr></thead>
+      <tbody id="devices"></tbody>
+    </table>
+  </section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

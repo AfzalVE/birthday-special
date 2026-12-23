@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Celebration</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="sweep" aria-hidden="true"></div>
+
+<main id="stage" aria-live="polite">
+  <section id="standby" class="scene">
+    <div class="ornament"><span></span></div>
+    <p class="eyebrow">Please stand by</p>
+  </section>
+
+  <section id="greeting" class="scene">
+    <h1 class="msg"><span class="typed"></span><span class="caret"></span></h1>
+  </section>
+
+  <section id="gallery" class="scene">
+    <figure class="frame"><div class="photo-wrap"></div><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></figure>
+    <div class="caption"><span class="rule"></span><p></p></div>
+  </section>
+
+  <section id="cake" class="scene">
+    <div class="cake-text"><p class="line l1"></p><p class="line l2"></p></div>
+    <div class="cake-box">
+      <div class="cake-glow"></div>
+      <svg viewBox="0 0 500 460" aria-label="Birthday cake with a lit candle" role="img">
+        <defs>
+          <linearGradient id="tier" x1="0" x2="1">
+            <stop offset="0" stop-color="#a99478"/><stop offset=".18" stop-color="#e9dcc6"/>
+            <stop offset=".45" stop-color="#fff8ec"/><stop offset=".75" stop-color="#e6d6bd"/><stop offset="1" stop-color="#8f7b60"/>
+          </linearGradient>
+          <linearGradient id="gold" x1="0" x2="1">
+            <stop offset="0" stop-color="#7a5a22"/><stop offset=".3" stop-color="#e9c97f"/>
+            <stop offset=".5" stop-color="#fff0c4"/><stop offset=".7" stop-color="#d4aa5c"/><stop offset="1" stop-color="#6e5020"/>
+          </linearGradient>
+          <linearGradient id="drip" x1="0" x2="1">
+            <stop offset="0" stop-color="#6b4a1c"/><stop offset=".4" stop-color="#d9b46a"/>
+            <stop offset=".55" stop-color="#f6dfa4"/><stop offset="1" stop-color="#6b4a1c"/>
+          </linearGradient>
+          <linearGradient id="candle" x1="0" x2="1">
+            <stop offset="0" stop-color="#cbbca4"/><stop offset=".45" stop-color="#fffaf0"/><stop offset="1" stop-color="#b8a78c"/>
+          </linearGradient>
+          <pattern id="stripes" width="16" height="14" patternUnits="userSpaceOnUse" patternTransform="skewY(-30)">
+            <rect width="16" height="5" fill="#d8b46a" opacity=".85"/>
+          </pattern>
+          <radialGradient id="warm">
+            <stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="shadow"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="250" cy="420" rx="250" ry="36" fill="url(#shadow)"/>
+        <!-- plate -->
+        <ellipse cx="250" cy="402" rx="228" ry="40" fill="url(#gold)"/>
+        <ellipse cx="250" cy="397" rx="212" ry="33" fill="#2a2116"/>
+        <ellipse cx="250" cy="395" rx="206" ry="30" fill="url(#gold)" opacity=".35"/>
+        <!-- bottom tier -->
+        <path d="M70 300 V385 A180 28 0 0 0 430 385 V300 Z" fill="url(#tier)"/>
+        <path d="M70 372 A180 28 0 0 0 430 372 V385 A180 28 0 0 1 70 385 Z" fill="url(#gold)"/>
+        <ellipse cx="250" cy="300" rx="180" ry="28" fill="#fbf2e2"/>
+        <path id="drip2" fill="url(#drip)"/>
+        <g id="pearls2"></g>
+        <!-- top tier -->
+        <path d="M130 215 V300 A120 20 0 0 0 370 300 V215 Z" fill="url(#tier)"/>
+        <ellipse cx="250" cy="215" rx="120" ry="20" fill="#fdf5e8"/>
+        <path id="drip1" fill="url(#drip)"/>
+        <g id="pearls1"></g>
+        <!-- candle -->
+        <rect x="241" y="120" width="18" height="98" rx="3" fill="url(#candle)"/>
+        <rect x="241" y="120" width="18" height="98" rx="3" fill="url(#stripes)"/>
+        <ellipse cx="250" cy="120" rx="9" ry="3" fill="#fffaf0"/>
+        <path d="M250 120 q-1 -6 0.5 -12" stroke="#2b1d10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <!-- light the flame casts on the cake -->
+        <ellipse class="warm" cx="250" cy="200" rx="260" ry="210" fill="url(#warm)"/>
+      </svg>
+      <div class="flame-anchor">
+        <div class="flame-lean"><div class="flame-out"><div class="flame"><div class="flame-core"></div></div></div></div>
+        <div class="ember"></div>
+      </div>
+      <canvas class="smoke"></canvas>
+    </div>
+    <div class="final"><p class="wish"></p><h1 class="hb"></h1></div>
+    <button class="fallback" title="Blow out the candle (manual)" aria-label="Blow out the candle manually"></button>
+    <div class="debug" hidden></div>
+  </section>
+</main>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="join" class="overlay">
+  <div class="card">
+    <div class="ornament"><span></span></div>
+    <h2>Join the celebration</h2>
+    <p class="note">Click once so this laptop can play music and go full screen.</p>
+    <label class="sr" for="name">Laptop name</label>
+    <input id="name" maxlength="40" placeholder="Laptop name, e.g. Reception" autocomplete="off">
+    <button id="joinBtn">Join</button>
+    <p class="warn"></p>
+  </div>
+</div>
+<div id="identify" class="overlay" hidden></div>
+<button id="soundChip" hidden>Tap to enable sound</button>
+<div id="yt"><div id="ytPlayer"></div></div>
+<video id="cam" playsinline muted hidden></video>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/display.js"></script>
+</body>
+</html>
